@@ -2,6 +2,7 @@ package com.example.template.common.web
 
 import com.example.template.common.error.DomainValidationException
 import com.example.template.common.error.NotFoundException
+import org.apache.tomcat.util.http.InvalidParameterException
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -26,6 +27,15 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
 
     @ExceptionHandler(NotFoundException::class)
     fun handleNotFound(ex: NotFoundException): ProblemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.message)
+
+    // 퍼센트 인코딩이 깨진 쿼리 문자열(?cursor=%%%) 등은 Tomcat이 파라미터를 읽을 때 이 예외를 던진다.
+    // Spring이 감싸지 않고 그대로 올라오므로 직접 받는다. 클라이언트 입력 오류라 ERROR 로그를 남기지 않고,
+    // 메시지에 입력값이 들어 있어 응답에도 넣지 않는다
+    @ExceptionHandler(InvalidParameterException::class)
+    fun handleInvalidParameter(ex: InvalidParameterException): ProblemDetail {
+        log.debug("invalid request parameter", ex)
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "요청 파라미터를 해석할 수 없습니다.")
+    }
 
     // 처리하지 못한 예외도 Problem Details 로 응답한다. 내부 메시지는 응답에 넣지 않고 로그로만 남긴다
     @ExceptionHandler(Exception::class)
