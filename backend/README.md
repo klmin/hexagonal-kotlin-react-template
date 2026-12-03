@@ -107,8 +107,11 @@ jOOQ 코드는 커밋하지 않고 빌드할 때 만든다.
 
 ## 모니터링
 
-- 메트릭: 관리 포트(기본 8081)의 `/actuator/prometheus`
-- 트레이스: `OTLP_TRACING_ENABLED=true`면 OTLP로 전송
+- 메트릭: Micrometer. 관리 포트(기본 8081)의 `/actuator/prometheus`. 커스텀 지표도 `MeterRegistry`로 남긴다
+- 트레이스: OpenTelemetry Java 에이전트(`-javaagent`)가 HTTP, JDBC, Hibernate, Spring Data 구간을 코드 수정 없이 span으로 만든다.
+  `bootRun`과 Docker 이미지에 붙어 있고 설정은 `otel-agent.properties`. `OTEL_TRACES_EXPORTER=otlp`면 OTLP로 전송.
+  메트릭 exemplar에는 `OpenTelemetrySpanContext`가 에이전트의 트레이스 id를 넣는다. 에이전트 메트릭, 로그 전송은 꺼 두었다(Micrometer와 중복)
+  IDE에서 `BackendApplication`을 직접 실행하면 에이전트가 없어서 트레이스가 생기지 않는다. 필요하면 `bootRun`으로 돌린다
 - 로그: 기본은 콘솔 텍스트. `LOG_CONSOLE_FORMAT=logstash`면 콘솔을 JSON으로 (Docker, k8s 수집용), `LOG_FILE`을 주면 JSON 파일로도 남김. 둘 다 traceId 포함
 
 스택 띄우는 법과 변수는 [infra/observability](../infra/observability/README.md).
