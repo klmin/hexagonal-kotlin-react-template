@@ -13,9 +13,11 @@ spring:
       enabled: true
 
 # 모니터링 (infra/observability 참고)
-#   메트릭: 관리 포트의 /actuator/prometheus 를 Alloy가 가져감(pull). 앱이 OTLP로 보내는 메트릭 전송은 끔
-#   트레이스: OTLP로 Alloy에 보냄. 스택이 있을 때만 OTLP_TRACING_ENABLED=true
-#   로그: 콘솔이 기본. LOG_CONSOLE_FORMAT=logstash 면 콘솔을 JSON으로, LOG_FILE 을 주면 JSON 파일로도 남김. traceId/spanId 포함
+#   메트릭: Micrometer. 관리 포트의 /actuator/prometheus 를 Alloy가 가져감(pull)
+#   트레이스: OpenTelemetry Java 에이전트가 만들어 OTLP로 Alloy에 보냄. 설정은 otel-agent.properties,
+#            스택이 있을 때만 OTEL_TRACES_EXPORTER=otlp
+#   로그: 콘솔이 기본. LOG_CONSOLE_FORMAT=logstash 면 콘솔을 JSON으로, LOG_FILE 을 주면 JSON 파일로도 남김.
+#        traceId/spanId 는 에이전트가 MDC에 넣는다
 management:
   server:
     port: ${MANAGEMENT_PORT:8081}
@@ -29,28 +31,12 @@ management:
     distribution:
       percentiles-histogram:
         http.server.requests: true
-  otlp:
-    metrics:
-      export:
-        # starter-opentelemetry 에 OTLP 메트릭 전송기가 들어 있고 기본으로 켜진다.
-        # 메트릭은 pull 로 수집하므로 끈다. 켜 두면 수집기가 없는 곳에서 1분마다 전송 실패 로그가 남는다
-        enabled: false
-  tracing:
-    sampling:
-      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
-    export:
-      otlp:
-        enabled: ${OTLP_TRACING_ENABLED:false}
-  opentelemetry:
-    resource-attributes:
-      service.name: ${spring.application.name}
-      deployment.environment: ${APP_ENV:local}
-    tracing:
-      export:
-        otlp:
-          endpoint: ${OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
 
 logging:
+  pattern:
+    # 텍스트 로그에 [traceId-spanId] 를 넣는다. Spring 은 Micrometer Tracing 이 있을 때만 이 값을 자동으로 넣는데,
+    # 트레이스를 에이전트가 만들므로 직접 켠다. 값은 에이전트가 MDC 에 넣은 traceId, spanId (otel-agent.properties)
+    correlation: "%correlationId"
   file:
     name: ${LOG_FILE:}
   structured:

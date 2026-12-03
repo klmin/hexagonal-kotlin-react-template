@@ -35,15 +35,19 @@ Spring이 `backend/.env`를 properties 파일로 읽는다 (`application.yml`의
 | `SERVER_PORT` | 8080 | - | 선택 | API 포트 |
 | `MANAGEMENT_PORT` | 8081 | - | 선택 | Actuator(health, prometheus). 외부에 열지 않는다 |
 | `API_DOCS_ENABLED` | true | - | **false 권장** | Swagger UI, `/v3/api-docs` |
-| `APP_ENV` | local | - | 권장 | 트레이스의 `deployment.environment` (예: dev, prod) |
-| `OTLP_TRACING_ENABLED` | false | 모니터링 쓸 때 true | 수집기가 있으면 true | 트레이스 전송 여부 |
-| `OTLP_TRACING_ENDPOINT` | http://localhost:4318/v1/traces | - | 수집기 주소 | OTLP HTTP |
-| `TRACING_SAMPLING_PROBABILITY` | 1.0 | - | 선택 (예: 0.1) | 트레이스를 만들 요청 비율 |
+| `OTEL_TRACES_EXPORTER` | none | 모니터링 쓸 때 `otlp` | 수집기가 있으면 `otlp` | 에이전트의 트레이스 전송 여부 |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | http://localhost:4318 | - | 수집기 주소 | OTLP HTTP. 경로(`/v1/traces`) 없이 |
+| `OTEL_TRACES_SAMPLER_ARG` | 1.0 | - | 선택 (예: 0.1) | 트레이스를 만들 요청 비율 |
+| `OTEL_RESOURCE_ATTRIBUTES` | deployment.environment=local | - | 권장 (예: `deployment.environment=prod`) | 트레이스에 붙는 속성 |
 | `LOG_CONSOLE_FORMAT` | (없음) | - | 수집기가 컨테이너 로그를 읽으면 `logstash` | 콘솔 로그 형식. 비우면 텍스트, `logstash`/`ecs`면 한 줄 JSON (traceId 포함) |
 | `LOG_FILE` | (없음) | 모니터링 쓸 때 `logs/backend.log` | 보통 불필요 | 지정하면 JSON 로그 파일. 앱이 호스트에서 돌 때 Alloy가 파일을 읽는 방식 |
 | `JAVA_TOOL_OPTIONS` | (없음) | - | 선택 | JVM 옵션. 이미지에는 `-XX:MaxRAMPercentage=75`가 들어 있다 |
 
 헬스체크: `http://<host>:<MANAGEMENT_PORT>/actuator/health` (liveness, readiness 그룹 포함)
+
+`OTEL_*`는 Spring이 아니라 OpenTelemetry Java 에이전트가 읽는다. 기본값은 `backend/otel-agent.properties`에 있고 환경변수가 이긴다.
+에이전트는 `backend/.env`를 읽지 않지만, `./gradlew bootRun`은 `.env`의 `OTEL_*` 줄을 환경변수로 넘겨 준다.
+그 밖의 에이전트 설정은 [에이전트 설정 문서](https://opentelemetry.io/docs/zero-code/java/agent/configuration/) 참고.
 
 ## frontend
 
@@ -68,7 +72,7 @@ Docker 이미지는 3000 포트로 연다(`frontend/nginx/default.conf.template`
 ## 모니터링 스택 (infra/observability)
 
 변수와 사용법은 [infra/observability/README.md](../infra/observability/README.md) 참고.
-앱 쪽에서 켤 것: `OTLP_TRACING_ENABLED=true`, `LOG_FILE=logs/backend.log`.
+앱 쪽에서 켤 것: `OTEL_TRACES_EXPORTER=otlp`, `LOG_FILE=logs/backend.log`.
 
 ## 환경별 요약
 
@@ -76,7 +80,7 @@ Docker 이미지는 3000 포트로 연다(`frontend/nginx/default.conf.template`
 |---|---|---|
 | 로컬 (`bootRun`, `npm run dev`) | 없음 | 없음 |
 | 루트 compose | compose가 넣어 줌 (`.env`로 포트, DB 계정만 변경) | compose가 넣어 줌 |
-| 운영 | `SPRING_DATASOURCE_*`, `API_DOCS_ENABLED=false`, `APP_ENV` (+ 모니터링 쓰면 `OTLP_*`, `LOG_CONSOLE_FORMAT=logstash`) | `BACKEND_URL` (nginx 이미지) |
+| 운영 | `SPRING_DATASOURCE_*`, `API_DOCS_ENABLED=false`, `OTEL_RESOURCE_ATTRIBUTES` (+ 모니터링 쓰면 `OTEL_TRACES_EXPORTER=otlp`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `LOG_CONSOLE_FORMAT=logstash`) | `BACKEND_URL` (nginx 이미지) |
 
 ### 로그는 어떻게 남나
 

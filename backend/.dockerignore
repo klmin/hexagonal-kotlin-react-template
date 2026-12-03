@@ -1,2 +1,4 @@
 *
 !build/libs/*.jar
+!build/otel/opentelemetry-javaagent.jar
+!otel-agent.properties
