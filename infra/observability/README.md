@@ -21,6 +21,11 @@ docker compose up -d
 ```
 
 - Grafana: http://localhost:3300 (admin / admin), 대시보드 App > App 개요
+  - HTTP: 요청 수, 응답 시간 p95(점을 누르면 트레이스), 5xx 비율, WARN·ERROR 로그 건수
+  - JVM: CPU, 힙(영역별), GC 후 Old 사용률(누수 확인), GC 멈춤 시간, 메모리 할당/승격 속도, Non-heap(Metaspace), 스레드 수와 상태
+  - DB 커넥션(Hikari): active/idle/pending/max, 커넥션 얻는 시간과 타임아웃
+  - 로그: WARN·ERROR만, 전체
+  - 패널마다 설명(i)에 무엇을 보면 되는지 적어 두었다
 - Alloy 상태: http://localhost:12345
 - Prometheus: http://localhost:9090
 
